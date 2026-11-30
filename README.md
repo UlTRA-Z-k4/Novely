@@ -4,7 +4,7 @@ Lecteur Android personnel de light novels et webnovels, en français.
 
 [Télécharger la dernière APK Android](https://github.com/UlTRA-Z-k4/Novely/releases/latest)
 
-**iPhone :** dans les fichiers de la version, choisir **Novely-X.Y.Z.ipa** et l’installer avec Sideloadly depuis un PC (voir [ios-app/README.md](ios-app/README.md)). L’application est la même que sur Android.
+**iPhone :** ouvrir **https://ultra-z-k4.github.io/Novely/** dans Safari, toucher **Partager**, puis **Sur l’écran d’accueil**. Novely s’ouvre ensuite comme une application, en plein écran, et se met à jour tout seul. (Une version `.ipa` à installer avec Sideloadly est aussi décrite dans [ios-app/README.md](ios-app/README.md).)
 
 Dans les fichiers de la version, choisir **Novely-X.Y.Z.apk**, puis l’ouvrir sur Android. Pour une mise à jour, installer par-dessus la version existante **sans désinstaller** afin de garder la progression.
 

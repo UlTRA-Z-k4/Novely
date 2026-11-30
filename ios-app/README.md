@@ -1,5 +1,23 @@
 # Novely pour iPhone
 
+## Le plus simple : le site web (aucune installation)
+
+1. Sur l'iPhone, ouvre **https://ultra-z-k4.github.io/Novely/** dans **Safari**.
+2. Touche **Partager** (carré avec une flèche), puis **Sur l'écran d'accueil**, puis **Ajouter**.
+3. Ouvre Novely depuis son icône : plein écran, comme une application.
+
+Le site se met à jour tout seul à chaque nouvelle version. Les tomes ouverts restent
+lisibles hors connexion. Le site est publié par `.github/workflows/pages.yml`, et les
+tomes sont copiés dans la branche `web-books` par `.github/workflows/web-books.yml`
+(les sites web ne peuvent pas lire directement les fichiers des publications GitHub).
+
+Différences avec l'application installée :
+- pas de préparation automatique du prochain tome en Wi-Fi ;
+- les **commentaires** ne fonctionnent que si le serveur de commentaires accepte l'adresse
+  `https://ultra-z-k4.github.io` (à ajouter dans la liste `originOK` du service `novely-commentaires`).
+
+## L'application installée (.ipa)
+
 La version iPhone reprend **exactement le même code** que l'APK Android publiée
 (mêmes écrans, thèmes, liseuse, commentaires, GIF, catalogue, sauvegardes).
 Seules les parties propres à Android ont été refaites pour iOS.

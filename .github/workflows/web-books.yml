@@ -1,0 +1,94 @@
+name: Novely livres pour le site
+
+# Copie les EPUB de la publication « books » dans la branche web-books.
+# Les sites web ne peuvent pas lire les fichiers des publications GitHub
+# (pas d'en-tête CORS), alors que raw.githubusercontent.com le permet.
+# Seuls les tomes ajoutés, modifiés ou retirés sont transférés.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - catalogue-fr.json
+      - .github/workflows/web-books.yml
+  release:
+    types: [published, edited]
+  schedule:
+    - cron: "17 4 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novely-web-books
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Préparer la branche web-books
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git ls-remote --exit-code --heads "$URL" web-books >/dev/null; then
+            # Clonage sans le contenu des fichiers : seule la liste est nécessaire.
+            git clone --quiet --filter=blob:none --no-checkout --depth 1 --branch web-books "$URL" mirror
+            cd mirror && git read-tree HEAD
+            git ls-tree -l HEAD | awk -F'\t' '{split($1,a," "); print $2"\t"a[4]}' > ../current.tsv
+          else
+            git init --quiet -b web-books mirror
+            cd mirror && git remote add origin "$URL"
+            : > ../current.tsv
+          fi
+
+      - name: Comparer avec la publication books
+        working-directory: mirror
+        run: |
+          gh release view books --repo "$REPO" --json assets \
+            --jq '.assets[] | select(.name | endswith(".epub")) | [.name, (.size|tostring)] | @tsv' | sort > ../wanted.tsv
+          echo "Tomes publiés : $(wc -l < ../wanted.tsv)"
+          # Retirer les tomes qui ne sont plus publiés.
+          cut -f1 ../current.tsv | grep '\.epub$' | sort > ../current-names.txt || true
+          cut -f1 ../wanted.tsv | sort > ../wanted-names.txt
+          comm -23 ../current-names.txt ../wanted-names.txt | while read -r name; do
+            [ -n "$name" ] && git rm --cached --quiet -- "$name" && echo "Retiré : $name"
+          done
+          # Ajouter les tomes nouveaux ou modifiés (taille différente).
+          sort ../current.tsv > ../current-sorted.tsv
+          comm -13 ../current-sorted.tsv ../wanted.tsv | cut -f1 > ../to-download.txt
+          echo "À copier : $(grep -c . ../to-download.txt || true)"
+
+      - name: Copier les tomes (par lots)
+        working-directory: mirror
+        run: |
+          batch=0; size=0; n=0
+          push_batch() {
+            if ! git diff --cached --quiet; then
+              git commit --quiet -m "Copie web des tomes ($(date -u +%F))"
+              git push --quiet origin web-books
+              # Libère la place disque : le contenu est maintenant sur GitHub.
+              git ls-files -z | xargs -0 -r rm -f
+            fi
+          }
+          while read -r name; do
+            [ -z "$name" ] && continue
+            gh release download books --repo "$REPO" --pattern "$name" --clobber
+            git add -- "$name"
+            n=$((n+1)); size=$((size + $(stat -c %s "$name")))
+            # Moins de 1 Go par envoi (GitHub refuse les envois de plus de 2 Go).
+            if [ "$size" -gt 1000000000 ]; then push_batch; size=0; fi
+          done < ../to-download.txt
+          push_batch
+          echo "Tomes copiés : $n"
+          if [ ! -s ../current.tsv ] && [ "$n" -eq 0 ]; then echo "Aucun tome trouvé" && exit 1; fi
+
+      - name: Vérifier l'accès depuis un site web
+        run: |
+          NAME=$(head -1 wanted.tsv | cut -f1)
+          curl -fsSI -H "Origin: https://example.org" "https://raw.githubusercontent.com/${REPO}/web-books/${NAME}" | grep -i "access-control-allow-origin"
