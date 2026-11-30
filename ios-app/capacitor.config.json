@@ -1,0 +1,22 @@
+{
+  "appId": "fr.applire.perso",
+  "appName": "Novely",
+  "webDir": "www",
+  "ios": {
+    "backgroundColor": "#070707",
+    "overrideUserAgent": "Novely (https://github.com/UlTRA-Z-k4/Novely)",
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    },
+    "Keyboard": {
+      "resize": "native",
+      "resizeOnFullScreen": true
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "novely-reading-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Module natif ReadingTools de Novely pour iOS (équivalent du plugin Android).",
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=8.0.0"
+  }
+}

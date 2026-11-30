@@ -1,0 +1,124 @@
+name: Novely iOS
+
+# Construit la version iPhone (.ipa) à partir de l'APK Android publiée.
+# - Automatique : à chaque nouvelle publication GitHub (vX.Y.Z), l'IPA est
+#   ajoutée à la publication, à côté de l'APK.
+# - Manuel : onglet Actions -> « Novely iOS » -> Run workflow.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version de Novely (ex. 0.29.0). Vide = dernière version publiée."
+        required: false
+        default: ""
+      publish:
+        description: "Ajouter l'IPA à la publication GitHub correspondante"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novely-ios-${{ github.event.release.tag_name || inputs.version || 'latest' }}
+  cancel-in-progress: false
+
+jobs:
+  ipa:
+    # La publication « books » contient seulement les EPUB : pas d'application à construire.
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios-app
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Une publication pointe vers un ancien commit : on prend toujours le projet iOS à jour.
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ios-app/package-lock.json
+
+      - name: Choisir Xcode 26
+        working-directory: .
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
+          xcodebuild -version
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Récupérer le code web de l'APK et l'adapter à iOS
+        run: |
+          VERSION="${{ github.event.release.tag_name || inputs.version }}"
+          VERSION="${VERSION#v}"
+          if [ -n "$VERSION" ]; then
+            node scripts/prepare-web.mjs --version "$VERSION"
+          else
+            node scripts/prepare-web.mjs
+          fi
+          echo "NOVELY_VERSION=$(cat build/novely-version.txt)" >> "$GITHUB_ENV"
+
+      - name: Synchroniser Capacitor
+        run: npx cap sync ios
+
+      - name: Compiler l'application (non signée)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            MARKETING_VERSION="$NOVELY_VERSION" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tee build/xcodebuild.log | grep -E "error:|warning: .*ReadingTools|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/DerivedData/Build/Products/Release-iphoneos/App.app
+
+      - name: Créer le fichier IPA
+        run: |
+          APP=build/DerivedData/Build/Products/Release-iphoneos/App.app
+          /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")" = "$NOVELY_VERSION"
+          test -f "$APP/public/index.html"
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          IPA="Novely-$NOVELY_VERSION.ipa"
+          (cd build/ipa && zip -qry "../$IPA" Payload)
+          (cd build && shasum -a 256 "$IPA" | sed 's/ .*//' > "$IPA.sha256")
+          ls -la build/*.ipa
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+
+      - name: Conserver l'IPA (onglet Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Novely-${{ env.NOVELY_VERSION }}-ios
+          path: |
+            ios-app/build/${{ env.IPA }}
+            ios-app/build/${{ env.IPA }}.sha256
+          if-no-files-found: error
+
+      - name: Ajouter l'IPA à la publication GitHub
+        if: github.event_name == 'release' || inputs.publish
+        run: |
+          gh release upload "v$NOVELY_VERSION" "build/$IPA" "build/$IPA.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Journal de compilation en cas d'échec
+        if: failure()
+        run: tail -n 200 build/xcodebuild.log || true

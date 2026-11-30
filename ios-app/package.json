@@ -1,0 +1,27 @@
+{
+  "name": "novely-ios",
+  "version": "0.29.0",
+  "private": true,
+  "type": "module",
+  "description": "Version iPhone de Novely, construite à partir du code web de l'APK Android publiée.",
+  "scripts": {
+    "prepare-web": "node scripts/prepare-web.mjs",
+    "sync": "cap sync ios",
+    "preview": "node scripts/serve-www.mjs"
+  },
+  "dependencies": {
+    "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/core": "8.6.0",
+    "@capacitor/file-transfer": "2.0.6",
+    "@capacitor/filesystem": "8.1.5",
+    "@capacitor/ios": "8.6.0",
+    "@capacitor/keyboard": "8.0.6",
+    "@capacitor/share": "8.0.3",
+    "novely-reading-tools": "file:plugins/reading-tools"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.0",
+    "fflate": "0.8.3"
+  }
+}
