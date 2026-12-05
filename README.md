@@ -10,6 +10,8 @@ Dans les fichiers de la version, choisir **Novely-X.Y.Z.apk**, puis l’ouvrir s
 
 À partir de Novely 0.5, les livres sont séparés de l’APK. La bibliothèque est déjà remplie : un tome se télécharge automatiquement à sa première ouverture, puis reste lisible hors connexion. Il n’y a aucun import manuel. Les mises à jour se vérifient dans **Mon espace → Mises à jour** ; Android demande ensuite de confirmer l’installation de la nouvelle APK.
 
+Novely **0.31.0** remplace les anciennes ambiances par huit thèmes sombres à fond uni. Touche une palette dans **Mon espace → Personnaliser Novely → Thèmes** pour l’appliquer et prévisualiser le papier de la liseuse. La version inclut aussi les fiches et les repères de la 0.30.0.
+
 Novely **0.29.0** renforce la visibilité des sept décors animés et des réactions aux appuis. Les particules sont plus grandes, les vagues et les orbites plus marquées, et davantage d’éléments se déplacent quand on change d’écran.
 
 Novely **0.28.0** donne un mouvement propre aux sept décors animés. Les trente thèmes réagissent au toucher et se testent avec **Essayer l’effet** dans la galerie. Les animations décoratives respectent le réglage de mouvement réduit.
