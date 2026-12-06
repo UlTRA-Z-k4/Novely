@@ -174,6 +174,7 @@ function webPatches(base) {
       file: INDEX_JS,
       find: '`/branding/themes/buttons/`',
       replace: `\`${base}branding/themes/buttons/\``,
+      optional: true,
     },
     {
       id: 'chemins-themes',
@@ -181,6 +182,7 @@ function webPatches(base) {
       file: INDEX_JS,
       find: '`/branding/themes/`',
       replace: `\`${base}branding/themes/\``,
+      optional: true,
     },
     {
       id: 'chemins-logo',
@@ -215,8 +217,11 @@ function webPatches(base) {
       id: 'livres-copie-web',
       why: 'GitHub interdit aux sites web de lire les publications : les tomes viennent de la copie web-books.',
       file: INDEX_JS,
-      find: /fetch\(([a-z])\.downloadUrl\)/,
-      replace: `fetch($1.downloadUrl.replace(${JSON.stringify(BOOKS_RELEASE)},${JSON.stringify(BOOKS_MIRROR)}))`,
+      find: /fetch\(([a-z])\.downloadUrl\)|([a-z])=([a-z])\.downloadUrl;try\{([a-z])=await fetch\(\2\)/,
+      replace: (_match, direct, url, book, response) => {
+        const mirror = (item) => `${item}.downloadUrl.replace(${JSON.stringify(BOOKS_RELEASE)},${JSON.stringify(BOOKS_MIRROR)})`;
+        return direct ? `fetch(${mirror(direct)})` : `${url}=${mirror(book)};try{${response}=await fetch(${url})`;
+      },
     },
     {
       id: 'mise-a-jour-web',
@@ -279,6 +284,8 @@ function applyPatches(files, patches) {
         files[path] = before.replace(re, patch.replace);
       }
     }
+    // Les versions avec palettes unies ne contiennent plus les illustrations de thèmes.
+    if (patch.optional && total === 0) continue;
     const ok = expected === '+' ? total >= 1 : total === expected;
     if (!ok) {
       throw new Error(
